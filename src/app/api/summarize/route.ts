@@ -3,7 +3,7 @@ import { getServerSupabaseClient } from "@/lib/supabase/serverClient";
 import { DashboardMetrics } from "@/models/DashboardMetrics";
 import { Reservation } from "@/models/Reservation";
 import { Unit } from "@/models/Unit";
-import { AnthropicService } from "@/services/AnthropicService";
+import { AnthropicService } from "@/ai/services/AnthropicService";
 
 export const runtime = "nodejs";
 

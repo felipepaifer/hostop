@@ -1,7 +1,7 @@
 /**
  * Shape every prompt file in `src/ai/prompts/` exports.
  *
- * Defining the shape once means services (e.g. AnthropicService) can accept
+ * Defining the shape once means `ai/services` (e.g. AnthropicService) can accept
  * `Prompt<TInput>` generically and stay decoupled from any specific prompt.
  *
  * Convention:
