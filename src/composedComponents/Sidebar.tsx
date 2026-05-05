@@ -40,7 +40,8 @@ export const SIDEBAR_WIDTH = 260;
 
 /**
  * Persistent left navigation rail. Hidden below the `md` breakpoint — the
- * AppShell renders a top bar there instead.
+ * `Topbar` renders a hamburger button + temporary `Drawer` (with the same
+ * `SidebarContent`) for that viewport instead.
  *
  * Performance: this component takes no props, so wrapping it with `memo`
  * lets it skip re-renders when its parent (AppShell) re-renders due to a
@@ -65,12 +66,32 @@ export const Sidebar = memo(function Sidebar() {
         zIndex: 10,
       }}
     >
-      <SidebarBrand />
-      <NavLinkList />
-      <SidebarUserProfile />
+      <SidebarContent />
     </Box>
   );
 });
+
+/**
+ * Inner brand + nav + user profile stack, decoupled from any positioning.
+ * Used by both the persistent desktop `Sidebar` and the mobile `Drawer`
+ * rendered from `Topbar`, so the two share one source of truth.
+ *
+ * `onAfterNavigate` lets the mobile drawer close itself the moment the
+ * user picks a destination, instead of waiting for the route to commit.
+ */
+export function SidebarContent({
+  onAfterNavigate,
+}: {
+  onAfterNavigate?: () => void;
+}) {
+  return (
+    <Stack sx={{ height: "100%", minHeight: 0 }}>
+      <SidebarBrand />
+      <NavLinkList onAfterNavigate={onAfterNavigate} />
+      <SidebarUserProfile />
+    </Stack>
+  );
+}
 
 // ---------- Brand: fully static, never re-renders ---------------------------
 
@@ -102,7 +123,13 @@ const SidebarBrand = memo(function SidebarBrand() {
 // Splitting this out means only THIS subtree re-renders on navigation; the
 // brand above and the user profile below stay untouched.
 
-const NavLinkList = memo(function NavLinkList() {
+const NavLinkList = memo(function NavLinkList({
+  onAfterNavigate,
+}: {
+  /** Optional hook called once the navigation has been kicked off — used by
+   *  the mobile drawer to close itself in the same tick as the click. */
+  onAfterNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   // `pendingHref` is the link the user just clicked, set synchronously on
@@ -126,11 +153,18 @@ const NavLinkList = memo(function NavLinkList() {
 
   const navigate = useCallback(
     (href: string) => {
-      if (href === pathname) return;
+      if (href === pathname) {
+        // Even when we don't actually push, let the caller close the
+        // drawer — tapping the active link in the mobile drawer should
+        // still dismiss it.
+        onAfterNavigate?.();
+        return;
+      }
       setPendingHref(href);
       router.push(href);
+      onAfterNavigate?.();
     },
-    [pathname, router],
+    [pathname, router, onAfterNavigate],
   );
 
   // Optimistic active-href: prefer the just-clicked target over the current

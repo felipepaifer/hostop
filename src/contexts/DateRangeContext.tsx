@@ -35,23 +35,29 @@ const STORAGE_KEY = "hostop:dateRange";
 
 const DateRangeContext = createContext<DateRangeContextValue | null>(null);
 
-function startOfMonth(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), 1);
+function startOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
-function endOfMonth(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth() + 1, 0);
+function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-function nextDay(d: Date): Date {
-  const next = new Date(d);
+function nextDay(date: Date): Date {
+  const next = new Date(date);
   next.setDate(next.getDate() + 1);
   return next;
 }
 
+/**
+ * Default first-load range: month-to-date (start of the current month →
+ * today). Anchoring the upper bound on today (instead of end-of-month) keeps
+ * the dashboard's KPIs and the reservations list focused on actuals — future
+ * days have no real data, so showing them only dilutes the picture.
+ */
 function defaultRange(): DateRangeValue {
   const now = new Date();
-  return { start: startOfMonth(now), end: endOfMonth(now) };
+  return { start: startOfMonth(now), end: startOfDay(now) };
 }
 
 function loadRange(): DateRangeValue {
